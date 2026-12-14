@@ -193,6 +193,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
     private final String clusterName;
     private final JobId jobId;
+    private final JobLogger jobLogger;
     private final IJobClusterDefinition jobClusterDefinition;
     private volatile MantisJobMetadataImpl mantisJobMetaData;
 
@@ -267,6 +268,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
         this.clusterName = jobMetadata.getClusterName();
         this.jobId = jobMetadata.getJobId();
+        this.jobLogger = new JobLogger(LOGGER, this.jobId);
         this.jobStore = jobStore;
         this.jobClusterDefinition = jobClusterDefinition;
         this.mantisScheduler = scheduler;
@@ -333,7 +335,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
      *
      */
     void initialize(boolean isSubmit) throws Exception {
-        LOGGER.info("Initializing Job {}", jobId);
+        jobLogger.info("Initializing Job {}", jobId);
 
         if (isSubmit) {
             eventPublisher.publishStatusEvent(new LifecycleEventsProto.JobStatusEvent(INFO,
@@ -342,13 +344,13 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             // Ignore isReady flag, if the job is autoscaled it gets a Job Master
             // this.jobClusterDefinition.getIsReadyForJobMaster() &&
             if (isAutoscaled(mantisJobMetaData.getSchedulingInfo())) {
-                LOGGER.info("Job is autoscaled, setting up Job Master");
+                jobLogger.info("Job is autoscaled, setting up Job Master");
                 setupJobMasterStage(mantisJobMetaData.getSchedulingInfo());
             }
-            LOGGER.info("Storing job");
+            jobLogger.info("Storing job");
             jobStore.storeNewJob(mantisJobMetaData);
         }
-        LOGGER.info("Stored mantis job");
+        jobLogger.info("Stored mantis job");
 
         this.workerManager = new WorkerManager(
             this,
@@ -372,7 +374,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     Duration.ofMillis(refreshStageAssignementsDurationMs));
         }
         mantisJobMetaData.getJobDefinition().getJobSla().getRuntimeLimitSecs();
-        LOGGER.info("Job {} initialized", this.jobId);
+        jobLogger.info("Job {} initialized", this.jobId);
     }
 
     private long getWorkerTimeoutSecs() {
@@ -385,7 +387,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
     private void setupJobMasterStage(SchedulingInfo schedulingInfo)
             throws io.mantisrx.runtime.command.InvalidJobException {
-        LOGGER.info("Job {} is autoscaled setting up Job Master", this.jobId);
+        jobLogger.info("Job {} is autoscaled setting up Job Master", this.jobId);
         if (schedulingInfo.forStage(0) == null) {
             // create stage 0 schedulingInfo only if not already provided
             // jobMaster stage itself is not scaled
@@ -423,12 +425,12 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
     @Override
     public void preStart() throws Exception {
-        LOGGER.info("Job Actor {}-{} started", clusterName, jobId);
+        jobLogger.info("Job Actor {}-{} started", clusterName, jobId);
     }
 
     @Override
     public void postStop() throws Exception {
-        LOGGER.info("Job Actor {} stopped invoking cleanup logic", jobId);
+        jobLogger.info("Job Actor {} stopped invoking cleanup logic", jobId);
         if (metricsGroupId != null) {
             MetricsRegistry.getInstance().remove(metricsGroupId);
         }
@@ -493,7 +495,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 // UNEXPECTED MESSAGES BEGIN //
 
                 // Worker related events
-                .match(WorkerEvent.class, (x) -> LOGGER.warn("Job {} is Terminating, ignoring worker Events {}",
+                .match(WorkerEvent.class, (x) -> jobLogger.warn("Job {} is Terminating, ignoring worker Events {}",
                         this.jobId.getId(), x))
 
                 .match(InitJob.class, (x) -> getSender().tell(new JobInitialized(x.requestId, SUCCESS,
@@ -502,10 +504,10 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 .match(ResubmitWorkerRequest.class, (x) -> getSender().tell(new ResubmitWorkerResponse(x.requestId,
                         CLIENT_ERROR, genUnexpectedMsg(x.toString(), this.jobId.getId(), state)), getSelf()))
                 // Heart beat accounting timers
-                .match(JobProto.CheckHeartBeat.class, (x) -> LOGGER.warn(genUnexpectedMsg(x.toString(),
+                .match(JobProto.CheckHeartBeat.class, (x) -> jobLogger.warn(genUnexpectedMsg(x.toString(),
                         this.jobId.getId(), state)))
                 // runtime limit reached
-                .match(JobProto.RuntimeLimitReached.class, (x) -> LOGGER.warn(genUnexpectedMsg(x.toString(),
+                .match(JobProto.RuntimeLimitReached.class, (x) -> jobLogger.warn(genUnexpectedMsg(x.toString(),
                         this.jobId.getId(), state)))
                 // Kill job request
                 .match(JobClusterProto.KillJobRequest.class, (x) -> getSender().tell(new KillJobResponse(x.requestId,
@@ -529,11 +531,11 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     getSelf()))
                 .match(
                         JobProto.SendWorkerAssignementsIfChanged.class,
-                        (x) -> LOGGER.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
-                .match(KillJobResponse.class, (x) -> LOGGER.info("Received Kill Job Response in"
+                        (x) -> jobLogger.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
+                .match(KillJobResponse.class, (x) -> jobLogger.info("Received Kill Job Response in"
                         + "Terminating State Ignoring"))
 
-                .matchAny(x -> LOGGER.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
+                .matchAny(x -> jobLogger.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
 
                 // UNEXPECTED MESSAGES END
 
@@ -570,13 +572,13 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         new ResubmitWorkerResponse(x.requestId, CLIENT_ERROR,
                                 genUnexpectedMsg(x.toString(), this.jobId.getId(), state)), getSelf()))
                 // Heart beat accounting timers
-                .match(JobProto.CheckHeartBeat.class, (x) -> LOGGER.warn(
+                .match(JobProto.CheckHeartBeat.class, (x) -> jobLogger.warn(
                         genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
                 // Migrate worker request
-                .match(JobProto.MigrateDisabledVmWorkersRequest.class, (x) -> LOGGER.warn(
+                .match(JobProto.MigrateDisabledVmWorkersRequest.class, (x) -> jobLogger.warn(
                         genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
                 // runtime limit reached
-                .match(JobProto.RuntimeLimitReached.class, (x) -> LOGGER.warn(
+                .match(JobProto.RuntimeLimitReached.class, (x) -> jobLogger.warn(
                         genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
                 // Kill job request
                 .match(JobClusterProto.KillJobRequest.class, (x) -> getSender().tell(
@@ -603,16 +605,16 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         .build(),
                     getSelf()))
 
-                .match(KillJobResponse.class, (x) -> LOGGER.info("Received Kill Job Response in"
+                .match(KillJobResponse.class, (x) -> jobLogger.info("Received Kill Job Response in"
                         + "Terminating State Ignoring"))
 
-                .match(JobProto.SendWorkerAssignementsIfChanged.class, (x) -> LOGGER.warn(genUnexpectedMsg(
+                .match(JobProto.SendWorkerAssignementsIfChanged.class, (x) -> jobLogger.warn(genUnexpectedMsg(
                         x.toString(), this.jobId.getId(), state)))
 
                 // Worker related events
-                .match(WorkerEvent.class, (x) -> LOGGER.info("Received worker event  in Terminated State Ignoring"))
+                .match(WorkerEvent.class, (x) -> jobLogger.info("Received worker event  in Terminated State Ignoring"))
 
-                .matchAny(x -> LOGGER.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
+                .matchAny(x -> jobLogger.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
 
                 // UNEXPECTED MESSAGES END
 
@@ -667,7 +669,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 .match(InitJob.class, (x) -> getSender().tell(new JobInitialized(x.requestId, SUCCESS,
                         genUnexpectedMsg(x.toString(), this.jobId.getId(), state), this.jobId, x.requstor), getSelf()))
 
-                .matchAny(x -> LOGGER.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
+                .matchAny(x -> jobLogger.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
                 // UNEXPECTED MESSAGES END //
 
                 .build();
@@ -716,7 +718,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         new ResubmitWorkerResponse(x.requestId, CLIENT_ERROR, genUnexpectedMsg(
                                 x.toString(), this.jobId.getId(), state)), getSelf()))
                 // runtime limit reached
-                .match(JobProto.RuntimeLimitReached.class, (x) -> LOGGER.warn(genUnexpectedMsg(
+                .match(JobProto.RuntimeLimitReached.class, (x) -> jobLogger.warn(genUnexpectedMsg(
                         x.toString(), this.jobId.getId(), state)))
                 // scale stage request — a job that is stuck (e.g. workers cannot start) stays in this
                 // non-active state, so surface a descriptive reason instead of a generic rejection.
@@ -724,7 +726,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
                 .match(InitJob.class, (x) -> getSender().tell(new JobInitialized(x.requestId, SUCCESS,
                         genUnexpectedMsg(x.toString(), this.jobId.getId(), state), this.jobId, x.requstor), getSelf()))
-                .matchAny(x -> LOGGER.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
+                .matchAny(x -> jobLogger.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
                 // UNEXPECTED MESSAGES END //
                 .build();
     }
@@ -760,19 +762,19 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                                 getSelf()))
 
                 // Worker related events
-                .match(WorkerEvent.class, (x) -> LOGGER.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
+                .match(WorkerEvent.class, (x) -> jobLogger.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
                 // explicit resubmit worker
                 .match(ResubmitWorkerRequest.class, (x) -> getSender().tell(
                         new ResubmitWorkerResponse(x.requestId, CLIENT_ERROR, genUnexpectedMsg(
                                 x.toString(), this.jobId.getId(), state)), getSelf()))
                 // Heart beat accounting timers
-                .match(JobProto.CheckHeartBeat.class, (x) -> LOGGER.warn(genUnexpectedMsg(
+                .match(JobProto.CheckHeartBeat.class, (x) -> jobLogger.warn(genUnexpectedMsg(
                         x.toString(), this.jobId.getId(), state)))
                 // Migrate workers request
-                .match(JobProto.MigrateDisabledVmWorkersRequest.class, (x) -> LOGGER.warn(genUnexpectedMsg(
+                .match(JobProto.MigrateDisabledVmWorkersRequest.class, (x) -> jobLogger.warn(genUnexpectedMsg(
                         x.toString(), this.jobId.getId(), state)))
                 // runtime limit reached
-                .match(JobProto.RuntimeLimitReached.class, (x) -> LOGGER.warn(genUnexpectedMsg(
+                .match(JobProto.RuntimeLimitReached.class, (x) -> jobLogger.warn(genUnexpectedMsg(
                         x.toString(), this.jobId.getId(), state)))
                 // Kill job request
                 .match(JobClusterProto.KillJobRequest.class, (x) -> getSender().tell(
@@ -796,7 +798,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                                 x.toString(), this.jobId.getId(), state), empty()), getSelf()))
 
                 //UNEXPECTED MESSAGES END //
-                .matchAny(x -> LOGGER.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
+                .matchAny(x -> jobLogger.warn(genUnexpectedMsg(x.toString(), this.jobId.getId(), state)))
                 .build();
     }
 
@@ -841,7 +843,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             sender.tell(new JobInitialized(i.requestId, SUCCESS, String.format(
                     "Job %s initialized successfully", jobId), jobId, i.requstor), getSelf());
         } catch (Exception e) {
-            LOGGER.error("Exception initializing job ", e);
+            jobLogger.error("Exception initializing job ", e);
             sender.tell(
                     new JobInitialized(i.requestId, SERVER_ERROR, "" + e.getMessage(), jobId, i.requstor),
                     getSelf());
@@ -884,7 +886,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     of(workerManager.getJobStatusSubject())), getSelf());
         } else {
             String msg = "JobId in the request " + r.getJobId() + " does not match Job Actors job Id " + this.jobId;
-            LOGGER.warn(msg);
+            jobLogger.warn(msg);
             sender.tell(new GetJobSchedInfoResponse(r.requestId, CLIENT_ERROR, msg, empty()), getSelf());
         }
     }
@@ -898,7 +900,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 sender.tell(new GetLatestJobDiscoveryInfoResponse(r.requestId, SUCCESS, "",
                         ofNullable(schedulingInfo)), getSelf());
             } else {
-                LOGGER.info("discoveryInfo from BehaviorSubject is null {}", jobId);
+                jobLogger.info("discoveryInfo from BehaviorSubject is null {}", jobId);
                 sender.tell(new GetLatestJobDiscoveryInfoResponse(r.requestId,
                         SERVER_ERROR,
                         "discoveryInfo from BehaviorSubject is null " + jobId,
@@ -907,7 +909,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
         } else {
             String msg = "JobCluster in the request " + r.getJobCluster() + " does not match Job Actors job ID "
                     + this.jobId;
-            LOGGER.warn(msg);
+            jobLogger.warn(msg);
             sender.tell(new GetLatestJobDiscoveryInfoResponse(r.requestId, SERVER_ERROR, msg, empty()), getSelf());
         }
     }
@@ -924,7 +926,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         .build(),
                     getSelf());
             } else {
-                LOGGER.error("scalerRuleInfoBehaviorSubject is null in {}", jobId);
+                jobLogger.error("scalerRuleInfoBehaviorSubject is null in {}", jobId);
                 sender.tell(
                     JobClusterScalerRuleProto.GetJobScalerRuleStreamSubjectResponse.builder()
                         .responseCode(SERVER_ERROR)
@@ -936,7 +938,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
         } else {
             String msg = String.format("JobCluster in the request %s does not match Job Actors job ID %s",
                 req.getJobId(), this.jobId);
-            LOGGER.error(msg);
+            jobLogger.error(msg);
             sender.tell(
                 JobClusterScalerRuleProto.GetJobScalerRuleStreamSubjectResponse.builder()
                     .responseCode(CLIENT_ERROR)
@@ -992,8 +994,8 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
     @Override
     public void onRuntimeLimitReached(final JobProto.RuntimeLimitReached r) {
-        LOGGER.info("In onRuntimeLimitReached {} for Job {} ", Instant.now(), this.jobId);
-        LOGGER.info("Job {} Started at {} and killed at {} due to Runtime limit reached", jobId,
+        jobLogger.info("In onRuntimeLimitReached {} for Job {} ", Instant.now(), this.jobId);
+        jobLogger.info("Job {} Started at {} and killed at {} due to Runtime limit reached", jobId,
                 mantisJobMetaData.getStartedAtInstant().orElse(Instant.now()), Instant.now());
         getContext().getParent().tell(new JobClusterProto.KillJobRequest(jobId,
                 "runtime limit reached", JobCompletedReason.Killed,
@@ -1010,7 +1012,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
      * This processes the reservation request when the readyAt time is reached.
      */
     public void onDelayedReservationRequest(final JobProto.DelayedReservationRequest r) {
-        LOGGER.info("Processing delayed reservation request for {} workers (priority={})",
+        jobLogger.info("Processing delayed reservation request for {} workers (priority={})",
                 r.workerRequests.size(), r.priorityType);
         // Cast to WorkerManager since we know it's always that implementation
         ((WorkerManager) workerManager).queueWorkersViaReservation(r.workerRequests, r.priorityType);
@@ -1023,13 +1025,13 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
      */
     public void onReservationUpsertResult(final JobProto.ReservationUpsertResult result) {
         if (result.success) {
-            LOGGER.debug("Reservation upsert succeeded for job {} stage {} (attempt {})",
+            jobLogger.debug("Reservation upsert succeeded for job {} stage {} (attempt {})",
                     jobId, result.stageNum, result.attemptNumber);
             return;
         }
 
         // Handle failure
-        LOGGER.warn("Reservation upsert failed for job {} stage {} (attempt {})",
+        jobLogger.warn("Reservation upsert failed for job {} stage {} (attempt {})",
                 jobId, result.stageNum, result.attemptNumber, result.error);
 
         if (result.attemptNumber < MAX_RESERVATION_UPSERT_RETRIES) {
@@ -1037,7 +1039,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             // Actor timers are automatically cancelled when the actor stops
             long delayMs = RESERVATION_RETRY_BASE_DELAY_MS * (1L << (result.attemptNumber - 1));
 
-            LOGGER.info("Scheduling retry for job {} stage {} in {}ms (attempt {}/{})",
+            jobLogger.info("Scheduling retry for job {} stage {} in {}ms (attempt {}/{})",
                     jobId, result.stageNum, delayMs, result.attemptNumber + 1, MAX_RESERVATION_UPSERT_RETRIES);
 
             String timerKey = RESERVATION_RETRY_TIMER_PREFIX + result.stageNum + "_" + result.attemptNumber;
@@ -1050,7 +1052,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                             result.attemptNumber + 1),
                     Duration.ofMillis(delayMs));
         } else {
-            LOGGER.error("Reservation upsert failed after {} attempts for job {} stage {}",
+            jobLogger.error("Reservation upsert failed after {} attempts for job {} stage {}",
                     MAX_RESERVATION_UPSERT_RETRIES, jobId, result.stageNum, result.error);
             numReservationUpsertFailures.increment();
             eventPublisher.publishStatusEvent(new LifecycleEventsProto.JobStatusEvent(ERROR,
@@ -1065,7 +1067,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
      * Handle retry request for reservation upsert after delay.
      */
     public void onReservationRetryRequest(final JobProto.ReservationRetryRequest request) {
-        LOGGER.info("Processing reservation retry for job {} stage {} (attempt {}/{})",
+        jobLogger.info("Processing reservation retry for job {} stage {} (attempt {}/{})",
                 jobId, request.stageNum, request.attemptNumber, MAX_RESERVATION_UPSERT_RETRIES);
         numReservationUpsertRetries.increment();
         ((WorkerManager) workerManager).upsertReservationForStage(
@@ -1073,7 +1075,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
     }
 
     public void onScalerRuleDataUpdate(final IJobClusterScalerRuleData ruleData) {
-        LOGGER.info("Job actor {} received new Scaler Rule Data: {}", this.jobId, ruleData);
+        jobLogger.info("Job actor {} received new Scaler Rule Data: {}", this.jobId, ruleData);
         this.scalerRuleInfoBehaviorSubject.onNext(JobScalerRuleInfo.builder()
             .jobCompleted(false)
             .jobId(this.jobId.getId())
@@ -1093,7 +1095,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
     public void onJobKill(JobClusterProto.KillJobRequest req) {
         ActorRef sender = getSender();
 
-        LOGGER.info("Shutting down job {} on request by {}", jobId, sender);
+        jobLogger.info("Shutting down job {} on request by {}", jobId, sender);
         try {
             eventPublisher.publishStatusEvent(new LifecycleEventsProto.JobStatusEvent(INFO,
                 "Killing job, reason: " + req.reason,
@@ -1119,7 +1121,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             // take poison pill
             performFinalShutdown();
         } catch (Exception e) {
-            LOGGER.error("Failed to kill job {}", jobId, e);
+            jobLogger.error("Failed to kill job {}", jobId, e);
             sender.tell(new JobClusterProto.KillJobResponse(req.requestId, SERVER_ERROR, getJobState(),
                     getJobId() + " Could not be terminated due to " + e.getMessage(), getJobId(),
                     this.mantisJobMetaData, req.user, req.requestor), getSelf());
@@ -1128,14 +1130,14 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
     @Override
     public void onScaleStage(ScaleStageRequest scaleStage) {
-        LOGGER.info("In Scale stage {} for Job {}", scaleStage, this.jobId);
+        jobLogger.info("In Scale stage {} for Job {}", scaleStage, this.jobId);
         ActorRef sender = getSender();
         int stageNum = scaleStage.getStageNum();
         Optional<IMantisStageMetadata> stageMeta = this.mantisJobMetaData.getStageMetadata(stageNum);
 
         // Make sure stage is valid
         if (!stageMeta.isPresent()) {
-            LOGGER.warn("Stage {} does not exist in Job {}", scaleStage.getStageNum(), this.jobId);
+            jobLogger.warn("Stage {} does not exist in Job {}", scaleStage.getStageNum(), this.jobId);
             sender.tell(new ScaleStageResponse(scaleStage.requestId, CLIENT_ERROR, "Non existent stage "
                     + scaleStage.getStageNum(), 0), getSelf());
             return;
@@ -1144,7 +1146,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
         // Make sure stage is scalable
         MantisStageMetadataImpl stageMetaData = (MantisStageMetadataImpl) stageMeta.get();
         if (!stageMetaData.getScalable()) {
-            LOGGER.warn("Stage {} is not scalable in Job {}", scaleStage.getStageNum(), this.jobId);
+            jobLogger.warn("Stage {} is not scalable in Job {}", scaleStage.getStageNum(), this.jobId);
             eventPublisher.publishStatusEvent(new LifecycleEventsProto.JobStatusEvent(
                     LifecycleEventsProto.StatusEvent.StatusEventType.WARN,
                     "Can't change #workers to " + scaleStage.getNumWorkers() + ", stage "
@@ -1198,7 +1200,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         scaleResult.getActualNumWorkers());
             }
 
-            LOGGER.info(
+            jobLogger.info(
                     "Scaled stage {} to {} workers for Job {} (requested {}, failed additions={})",
                     scaleStage.getStageNum(),
                     scaleResult.getActualNumWorkers(),
@@ -1210,7 +1212,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     responseMessage,
                     scaleResult.getActualNumWorkers()), getSelf());
         } catch (PartialScaleStageFailureException e) {
-            LOGGER.error(e.getMessage(), e);
+            jobLogger.error(e.getMessage(), e);
             eventPublisher.publishStatusEvent(new LifecycleEventsProto.JobStatusEvent(
                     ERROR,
                     e.getMessage(),
@@ -1237,7 +1239,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             }
         } catch (Exception e) {
             String msg = String.format("Stage %d scale failed due to %s", scaleStage.getStageNum(), e.getMessage());
-            LOGGER.error(msg, e);
+            jobLogger.error(msg, e);
             sender.tell(new ScaleStageResponse(scaleStage.requestId, SERVER_ERROR, msg, 0), getSelf());
         }
     }
@@ -1255,7 +1257,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
         String msg = String.format(
                 "Cannot scale stage %d: job %s is in state %s and is not currently scalable",
                 scaleStage.getStageNum(), this.jobId, jobState);
-        LOGGER.warn(msg);
+        jobLogger.warn(msg);
         eventPublisher.publishStatusEvent(new LifecycleEventsProto.JobStatusEvent(
                 LifecycleEventsProto.StatusEvent.StatusEventType.WARN, msg, getJobId(), jobState));
         sender.tell(new ScaleStageResponse(
@@ -1281,10 +1283,10 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
     private void performFinalShutdown() {
         try {
-            LOGGER.info("Archiving Job {}", this.jobId);
+            jobLogger.info("Archiving Job {}", this.jobId);
             jobStore.archiveJob(mantisJobMetaData);
         } catch (IOException e) {
-            LOGGER.warn("Exception archiving job " + mantisJobMetaData.getJobId(), e);
+            jobLogger.warn("Exception archiving job " + mantisJobMetaData.getJobId(), e);
         }
         getContext().become(terminatedBehavior);
         // commit suicide
@@ -1296,11 +1298,11 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
      */
     @Override
     public void onAllWorkersCompleted() {
-        LOGGER.info("JobActor: onAllWorkersCompleted with current state {}", mantisJobMetaData.getState());
+        jobLogger.info("JobActor: onAllWorkersCompleted with current state {}", mantisJobMetaData.getState());
 
         if (!JobState.isTerminalState(mantisJobMetaData.getState()) && !allWorkersCompleted) {
 
-            LOGGER.info("All workers completed but job {} in {} state. Request termination", jobId, getJobState());
+            jobLogger.info("All workers completed but job {} in {} state. Request termination", jobId, getJobState());
             allWorkersCompleted = true;
             getContext().parent().tell(
                     new JobClusterProto.KillJobRequest(
@@ -1310,7 +1312,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             numWorkersCompletedNotTerminal.increment();
         } else {
             // job kill has already been requested, ignore
-            LOGGER.debug("Job {} Kill already requested", this.jobId);
+            jobLogger.debug("Job {} Kill already requested", this.jobId);
         }
     }
 
@@ -1319,7 +1321,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
      */
     @Override
     public boolean onAllWorkersStarted() {
-        LOGGER.info("In onAllWorkersStarted for Job {}", jobId);
+        jobLogger.info("In onAllWorkersStarted for Job {}", jobId);
         boolean isSuccess = true;
         if (mantisJobMetaData.getState() == JobState.Accepted) {
             try {
@@ -1340,16 +1342,16 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
                 setRuntimeLimitTimersIfRequired(currentTime);
             } catch (Exception e) {
-                LOGGER.error("Error processing all worker started event ", e);
+                jobLogger.error("Error processing all worker started event ", e);
                 isSuccess = false;
             }
         } else if (mantisJobMetaData.getState() == JobState.Launched) {
             // no op
-            LOGGER.info("Job is already in launched state");
+            jobLogger.info("Job is already in launched state");
             isSuccess = false;
         } else {
             // something is wrong!
-            LOGGER.warn("Unexpected all Workers Started Event while job in {} state", mantisJobMetaData.getState());
+            jobLogger.warn("Unexpected all Workers Started Event while job in {} state", mantisJobMetaData.getState());
             isSuccess = false;
         }
         return isSuccess;
@@ -1361,7 +1363,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
     @Override
     public boolean onTooManyWorkerResubmits() {
-        LOGGER.warn("Too many worker resubmits detected for Job {}. Requesting job shutdown", jobId);
+        jobLogger.warn("Too many worker resubmits detected for Job {}. Requesting job shutdown", jobId);
         boolean isSuccess = true;
 
         eventPublisher.publishStatusEvent(new LifecycleEventsProto.JobStatusEvent(ERROR,
@@ -1403,7 +1405,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     r.requestId, SUCCESS, "", r.getUser(), mergedJobDefn, r.isAutoResubmit(),
                     r.isQuickSubmit(), r.getOriginalSender());
         } catch (io.mantisrx.runtime.command.InvalidJobException ije) {
-            LOGGER.error("Failed to build job definition with inheritance:", ije);
+            jobLogger.error("Failed to build job definition with inheritance:", ije);
             return new JobClusterManagerProto.GetJobDefinitionUpdatedFromJobActorResponse(
                     r.requestId, SERVER_ERROR, ije.getMessage(), r.getUser(), null, r.isAutoResubmit(),
                     r.isQuickSubmit(), r.getOriginalSender());
@@ -1419,7 +1421,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
     @Override
     public void shutdown(JobState state, String reason) {
-        LOGGER.info("Entering JobActor:shutdown {}", jobId);
+        jobLogger.info("Entering JobActor:shutdown {}", jobId);
 
         workerManager.shutdown();
         eventPublisher.publishStatusEvent(new LifecycleEventsProto.JobStatusEvent(INFO,
@@ -1455,12 +1457,12 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
             terminateJobInSecs = JobHelper.calculateRuntimeDuration(maxRuntimeSecs, startedAt);
 
-            LOGGER.info("Will terminate Job {} at {} ", jobId, (currentTime.plusSeconds(terminateJobInSecs)));
+            jobLogger.info("Will terminate Job {} at {} ", jobId, (currentTime.plusSeconds(terminateJobInSecs)));
 
             getTimers().startSingleTimer("RUNTIME_LIMIT", new JobProto.RuntimeLimitReached(),
                     Duration.ofSeconds(terminateJobInSecs));
         } else {
-            LOGGER.info("maxRuntime for Job {} is  {} ignore ", jobId, mantisJobMetaData.getJobDefinition()
+            jobLogger.info("maxRuntime for Job {} is  {} ignore ", jobId, mantisJobMetaData.getJobDefinition()
                     .getJobSla().getRuntimeLimitSecs());
         }
     }
@@ -1474,11 +1476,11 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
         for (Map.Entry<Integer, StageSchedulingInfo> entry : schedulingInfo.getStages().entrySet()) {
             final StageScalingPolicy scalingPolicy = entry.getValue().getScalingPolicy();
             if (scalingPolicy != null && scalingPolicy.isEnabled()) {
-                LOGGER.info("Job {} is autoscaleable", jobId);
+                jobLogger.info("Job {} is autoscaleable", jobId);
                 return true;
             }
         }
-        LOGGER.info("Job {} is NOT scaleable", jobId);
+        jobLogger.info("Job {} is NOT scaleable", jobId);
         return false;
     }
 
@@ -1504,7 +1506,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
         JobProto.DelayedReservationRequest delayedRequest = new JobProto.DelayedReservationRequest(
                 workerRequests, priorityType);
 
-        LOGGER.info("Scheduling delayed reservation for {} workers (priority={}) in {}ms",
+        jobLogger.info("Scheduling delayed reservation for {} workers (priority={}) in {}ms",
                 workerRequests.size(), priorityType, delayMs);
 
         getTimers().startSingleTimer(
@@ -1543,10 +1545,11 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
      */
     static class WorkerNumberGenerator {
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(WorkerNumberGenerator.class);
+        private static final Logger DEFAULT_LOGGER = LoggerFactory.getLogger(WorkerNumberGenerator.class);
         private static final int MAX_ATTEMPTS = 10;
         private static final long SLEEP_DURATION_MS = Duration.ofSeconds(2).toMillis();
         private static final int DEFAULT_INCREMENT_STEP = 10;
+        private final Logger logger;
         private final int incrementStep;
         private int lastUsed;
         private int currLimit;
@@ -1560,6 +1563,10 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
          * @param incrementStep
          */
         WorkerNumberGenerator(int lastUsed, int incrementStep) {
+            this(lastUsed, incrementStep, DEFAULT_LOGGER);
+        }
+
+        WorkerNumberGenerator(int lastUsed, int incrementStep, Logger logger) {
             Preconditions.checkArgument(lastUsed >= 0,
                     "Last Used worker Number cannot be negative {} ", lastUsed);
             Preconditions.checkArgument(incrementStep >= 1,
@@ -1568,13 +1575,14 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             this.lastUsed = lastUsed;
             this.currLimit = lastUsed;
             this.incrementStep = incrementStep;
+            this.logger = Objects.requireNonNull(logger, "logger");
         }
 
         /**
          * Default constructor sets last used number to 0.
          */
         WorkerNumberGenerator() {
-            this(0, DEFAULT_INCREMENT_STEP);
+            this(0, DEFAULT_INCREMENT_STEP, DEFAULT_LOGGER);
         }
 
         private void advance(MantisJobMetadataImpl mantisJobMetaData, MantisJobStore jobStore) {
@@ -1585,7 +1593,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 currLimit = value;
             } catch (Exception e) {
                 hasErrored = true;
-                LOGGER.error("Exception setting nextWorkerNumberToUse after {} consecutive attempts", MAX_ATTEMPTS, e);
+                logger.error("Exception setting nextWorkerNumberToUse after {} consecutive attempts", MAX_ATTEMPTS, e);
                 throw new RuntimeException("Unexpected error setting next worker number to use", e);
             }
         }
@@ -1597,7 +1605,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     mantisJobMetaData.setNextWorkerNumberToUse(value, jobStore);
                     return;
                 } catch (Exception e) {
-                    LOGGER.warn("Failed to setNextWorkerNumberToUse to {} (attempt {}/{})", value, attempts, MAX_ATTEMPTS, e);
+                    logger.warn("Failed to setNextWorkerNumberToUse to {} (attempt {}/{})", value, attempts, MAX_ATTEMPTS, e);
                     exception = e;
                 }
                 Thread.sleep(SLEEP_DURATION_MS);
@@ -1681,7 +1689,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             this.numWorkerStuckInAccepted = metrics.getCounter("numWorkerStuckInAccepted");
             this.numWorkerMissingHeartbeat = metrics.getCounter("numWorkerMissingHeartbeat");
             workerNumberGenerator = new WorkerNumberGenerator((isSubmit) ? 0
-                    : jobMgr.getJobDetails().getNextWorkerNumberToUse(), WorkerNumberGenerator.DEFAULT_INCREMENT_STEP);
+                    : jobMgr.getJobDetails().getNextWorkerNumberToUse(), WorkerNumberGenerator.DEFAULT_INCREMENT_STEP, jobLogger);
             this.scheduler = scheduler;
             this.jobMgr = jobMgr;
             this.batchSchedulingEnabled = batchSchedulingEnabled;
@@ -1742,7 +1750,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                                     MantisJobState.Started, System.currentTimeMillis()));
                             worker.processEvent(fakeHB, jobStore);
                         } catch (InvalidWorkerStateChangeException | IOException e) {
-                            LOGGER.error("problem sending initial heartbeat for Job {} during initialization",
+                            jobLogger.error("problem sending initial heartbeat for Job {} during initialization",
                                     worker.getMetadata().getJobId(), e);
                         }
 
@@ -1788,11 +1796,11 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
             // Resubmit workers with missing ports so they can be reassigned new resources.
             for (JobWorker jobWorker : workersToResubmit) {
-                LOGGER.warn("discovered workers with missing ports during initialization: {}", jobWorker);
+                jobLogger.warn("discovered workers with missing ports during initialization: {}", jobWorker);
                 try {
                     resubmitWorker(jobWorker);
                 } catch (Exception e) {
-                    LOGGER.warn("Exception resubmitting worker {} during initializeRunningWorkers due to {}",
+                    jobLogger.warn("Exception resubmitting worker {} during initializeRunningWorkers due to {}",
                             jobWorker, e.getMessage(), e);
                 }
             }
@@ -1809,7 +1817,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     if (WorkerState.isRunningState(wm.getState()) &&
                             (!workerPortsOptional.isPresent())) {
 
-                        LOGGER.info("marking corrupted worker {} for Job ID {} as {}",
+                        jobLogger.info("marking corrupted worker {} for Job ID {} as {}",
                                 worker.getMetadata().getWorkerId(), jobId, WorkerState.Failed);
                         numMissingWorkerPorts.increment();
                         // Mark this worker as corrupted.
@@ -1822,7 +1830,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                                     MantisJobState.Failed, System.currentTimeMillis()));
                             worker.processEvent(status, jobStore);
                         } catch (InvalidWorkerStateChangeException | IOException e) {
-                            LOGGER.error("problem sending initial heartbeat for Job {} during initialization",
+                            jobLogger.error("problem sending initial heartbeat for Job {} during initialization",
                                     worker.getMetadata().getJobId(), e);
                         }
                     }
@@ -1913,7 +1921,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
             try {
                 jobStore.storeNewWorkers(jobMgr.getJobDetails(), workers);
-                LOGGER.info("Stored workers {} for Job {}", workers, jobId);
+                jobLogger.info("Stored workers {} for Job {}", workers, jobId);
                 // refresh Worker Registry state before enqueuing task to Scheduler
                 markStageAssignmentsChanged(true);
 
@@ -1922,7 +1930,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     queueWorkers(workers, PriorityType.NEW_JOB, empty());
                 }
             } catch (Exception e) {
-                LOGGER.error("Error {} storing workers of job {}", e.getMessage(), jobId.getId(), e);
+                jobLogger.error("Error {} storing workers of job {}", e.getMessage(), jobId.getId(), e);
                 throw new RuntimeException("Exception saving worker for Job " + jobId, e);
             }
         }
@@ -1976,11 +1984,11 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 .stream()
                 .map(wR -> createSchedulingRequest(wR, readyAt))
                 .collect(Collectors.toList());
-            LOGGER.info("Queueing up batch schedule request for {} workers", workerRequests.size());
+            jobLogger.info("Queueing up batch schedule request for {} workers", workerRequests.size());
             try {
                 scheduler.scheduleWorkers(new BatchScheduleRequest(scheduleRequests));
             } catch (Exception e) {
-                LOGGER.error("Exception queueing tasks", e);
+                jobLogger.error("Exception queueing tasks", e);
             }
         }
 
@@ -2021,7 +2029,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             // Get stage target size from metadata or use current worker count
             Optional<IMantisStageMetadata> stageMetaOp = mantisJobMetaData.getStageMetadata(stageNum);
             if (stageMetaOp.isEmpty()) {
-                LOGGER.error("Stage {} not found while creating reservation request", stageNum);
+                jobLogger.error("Stage {} not found while creating reservation request", stageNum);
                 return;
             }
 
@@ -2057,7 +2065,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 .priority(buildPriority(priorityType))
                 .build();
 
-            LOGGER.info("Upserting reservation for job {} stage {} with {} workers (priority={}, attempt={})",
+            jobLogger.info("Upserting reservation for job {} stage {} with {} workers (priority={}, attempt={})",
                 jobId, stageNum, allocationRequests.size(), priorityType, attemptNumber);
 
             // Use Akka pipe pattern: transform the future result to a message and pipe it to self
@@ -2156,7 +2164,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         readyAt.orElse(0L));
                 return sr;
             } catch (Exception e) {
-                LOGGER.error("Exception creating scheduleRequest ", e);
+                jobLogger.error("Exception creating scheduleRequest ", e);
                 throw e;
             }
         }
@@ -2179,11 +2187,11 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     JobArtifact artifact = jobStore.getJobArtifact(ArtifactID.of(artifactName.get()));
                     if (artifact != null && artifact.getTags() != null) {
                         mergedMap.putAll(artifact.getTags());
-                        LOGGER.debug("Loaded artifact tags for {}: {}", artifactUrl, artifact.getTags());
+                        jobLogger.debug("Loaded artifact tags for {}: {}", artifactUrl, artifact.getTags());
                     }
                 }
             } catch (Exception e) {
-                LOGGER.warn(
+                jobLogger.warn(
                     "Couldn't find job artifact by id: {}, {}, using defaults: {}",
                     mantisJobMetaData.getJobDefinition().getName(),
                     artifactUrl,
@@ -2219,7 +2227,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             List<IMantisWorkerMetadata> workerRequests = new LinkedList<>();
             StageSchedulingInfo stage = schedulingInfo.getStages().get(stageNum);
             if (stage == null) {
-                LOGGER.error("StageSchedulingInfo cannot be null for Stage {}", stageNum);
+                jobLogger.error("StageSchedulingInfo cannot be null for Stage {}", stageNum);
                 throw new Exception("StageSchedulingInfo cannot be null for Stage " + stageNum);
                 //return workerRequests; // can happen when stageNum=0 and there is no jobMaster defined
             }
@@ -2326,10 +2334,10 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     scheduler.cancelReservation(cancelRequest)
                         .whenComplete((resp, ex) -> {
                             if (ex != null) {
-                                LOGGER.error("Failed to cancel reservation for job {} stage {}",
+                                jobLogger.error("Failed to cancel reservation for job {} stage {}",
                                     jobId, stage.getStageNum(), ex);
                             } else {
-                                LOGGER.debug("Cancelled reservation for job {} stage {}",
+                                jobLogger.debug("Cancelled reservation for job {} stage {}",
                                     jobId, stage.getStageNum());
                             }
                         });
@@ -2350,13 +2358,13 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
         }
 
         private void terminateAllWorkersAsync() {
-            LOGGER.info("Terminating all workers of job {}", jobId);
+            jobLogger.info("Terminating all workers of job {}", jobId);
 
             Observable.from(mantisJobMetaData.getStageMetadata().values())
                     .flatMap((st) -> Observable.from(st.getAllWorkers()))
                     .filter((worker) -> !WorkerState.isTerminalState(worker.getMetadata().getState()))
                     .map((worker) -> {
-                        LOGGER.info("Terminating " + worker);
+                        jobLogger.info("Terminating " + worker);
                         terminateWorker(worker.getMetadata(), WorkerState.Completed, JobCompletedReason.Killed);
                         return worker;
                     })
@@ -2365,13 +2373,13 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
                     .subscribe();
 
-            LOGGER.info("Terminated all workers of job {}", jobId);
+            jobLogger.info("Terminated all workers of job {}", jobId);
         }
 
         private void terminateWorker(
                 IMantisWorkerMetadata workerMeta, WorkerState finalWorkerState,
                 JobCompletedReason reason) {
-            LOGGER.info("Terminating  worker {} with number {}", workerMeta, workerMeta.getWorkerNumber());
+            jobLogger.info("Terminating  worker {} with number {}", workerMeta, workerMeta.getWorkerNumber());
             try {
                 WorkerId workerId = workerMeta.getWorkerId();
                 // call vmservice terminate
@@ -2397,17 +2405,17 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                                 workerMeta.getStageNum(), workerMeta.getWorkerId(), workerMeta.getState()));
                     }
                 } else {
-                    LOGGER.error("Stage {} not found while terminating worker {}", stageNum, workerId);
+                    jobLogger.error("Stage {} not found while terminating worker {}", stageNum, workerId);
                 }
             } catch (Exception e) {
-                LOGGER.error("Error terminating worker {}", workerMeta.getWorkerId(), e);
+                jobLogger.error("Error terminating worker {}", workerMeta.getWorkerId(), e);
             }
         }
 
         private void terminateAndRemoveWorker(
                 IMantisWorkerMetadata workerMeta, WorkerState finalWorkerState,
                 JobCompletedReason reason) {
-            LOGGER.info("Terminating and removing worker {}", workerMeta.getWorkerId().getId());
+            jobLogger.info("Terminating and removing worker {}", workerMeta.getWorkerId().getId());
             try {
                 WorkerId workerId = workerMeta.getWorkerId();
                 int stageNum = mantisJobMetaData.getWorkerNumberToStageMap().get(workerMeta.getWorkerNumber());
@@ -2433,13 +2441,13 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     mantisJobMetaData.removeWorkerMetadata(workerMeta.getWorkerNumber());
                     mantisJobMetaData.setJobCosts(costsCalculator.calculateCosts(mantisJobMetaData));
 
-                    LOGGER.info("Terminated worker {}", workerMeta);
+                    jobLogger.info("Terminated worker {}", workerMeta);
                     markStageAssignmentsChanged(true);
                 } else {
-                    LOGGER.error("Stage {} not found while terminating worker {}", stageNum, workerId);
+                    jobLogger.error("Stage {} not found while terminating worker {}", stageNum, workerId);
                 }
             } catch (Exception e) {
-                LOGGER.error("Error terminating worker {}", workerMeta.getWorkerId(), e);
+                jobLogger.error("Error terminating worker {}", workerMeta.getWorkerId(), e);
             }
         }
 
@@ -2454,12 +2462,12 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 // Wait up to configured time for workers to transition to Started state
                 // This gives time for batching while preventing indefinite delays
                 if (timeSinceLastTransition < maxWaitMs) {
-                    LOGGER.debug("Delaying refresh for job {} - workers still transitioning ({}ms ago)",
+                    jobLogger.debug("Delaying refresh for job {} - workers still transitioning ({}ms ago)",
                         jobId, timeSinceLastTransition);
                     numPeriodicRefreshSkipped.increment();
                     return;
                 } else {
-                    LOGGER.info("Forcing refresh for job {} - max wait time exceeded ({}ms)",
+                    jobLogger.info("Forcing refresh for job {} - max wait time exceeded ({}ms)",
                         jobId, timeSinceLastTransition);
                 }
             }
@@ -2470,7 +2478,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
         @Override
         public void checkHeartBeats(Instant currentTime) {
 
-            LOGGER.debug("Using worker timeout {} for job {}", getWorkerTimeoutSecs(), this.jobMgr.getJobId());
+            jobLogger.debug("Using worker timeout {} for job {}", getWorkerTimeoutSecs(), this.jobMgr.getJobId());
             // heartbeat misses are calculated as 3 * heartbeatInterval, pick 1.5 multiplier for this check interval
             long missedHeartBeatToleranceSecs = (long) (1.5 * getWorkerTimeoutSecs());
             // Allow more time for workers to start
@@ -2496,7 +2504,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                             // worker stuck in accepted and the scheduler will not retry allocation requests, so
                             // we must resubmit
                             if (Duration.between(acceptedAt, currentTime).getSeconds() > stuckInSubmitToleranceSecs) {
-                                LOGGER.info("Resubmitting Job {}, Worker {} that has been stuck in accepted state for {}", this.jobMgr.getJobId(),
+                                jobLogger.info("Resubmitting Job {}, Worker {} that has been stuck in accepted state for {}", this.jobMgr.getJobId(),
                                     workerMeta.getWorkerId(), Duration.between(acceptedAt, currentTime).getSeconds());
                                 workersToResubmit.add(worker);
                                 eventPublisher.publishStatusEvent(new LifecycleEventsProto.WorkerStatusEvent(
@@ -2509,7 +2517,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         } else {
                             // the worker is still waiting for resource allocation and the scheduler should take care of
                             // the retry logic.
-                            LOGGER.warn("Job {}, Worker {} stuck in accepted state since {}, pending scheduler retry",
+                            jobLogger.warn("Job {}, Worker {} stuck in accepted state since {}, pending scheduler retry",
                                 this.jobMgr.getJobId(),
                                 workerMeta.getWorkerId(),
                                 acceptedAt);
@@ -2526,12 +2534,12 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                             this.numWorkerMissingHeartbeat.increment();
 
                             if (!workerMeta.getLastHeartbeatAt().isPresent()) {
-                                LOGGER.warn("Job {}, Worker {} hasn't received heartbeat, threshold {} exceeded",
+                                jobLogger.warn("Job {}, Worker {} hasn't received heartbeat, threshold {} exceeded",
                                     this.jobMgr.getJobId(),
                                     workerMeta.getWorkerId(),
                                     missedHeartBeatToleranceSecs);
                             } else {
-                                LOGGER.warn("Job {}, Worker {} Duration between last heartbeat and now {} "
+                                jobLogger.warn("Job {}, Worker {} Duration between last heartbeat and now {} "
                                         + "missed heart beat threshold {} exceeded",
                                     this.jobMgr.getJobId(),
                                     workerMeta.getWorkerId(),
@@ -2547,7 +2555,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
 
                                 workersToResubmit.add(worker);
                             } else {
-                                LOGGER.warn(
+                                jobLogger.warn(
                                     "Heart beat based termination is disabled. Skipping termination of "
                                         + "worker {} Please see mantis.worker.heartbeat.termination.enabled",
                                     workerMeta);
@@ -2561,7 +2569,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 try {
                     resubmitWorker(worker);
                 } catch (Exception e) {
-                    LOGGER.warn(
+                    jobLogger.warn(
                             "Exception {} occurred resubmitting Worker {}",
                             e.getMessage(),
                             worker.getMetadata(),
@@ -2578,7 +2586,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 final List<Integer> workers = migrationStrategy.execute(workersToMigrate,
                         getNumberOfWorkersInStartedState(), getTotalWorkerCount(), lastWorkerMigrationTimestamp);
                 if (!workers.isEmpty()) {
-                    LOGGER.info("Job {} Going to migrate {} workers in this iteration", jobId, workers.size());
+                    jobLogger.info("Job {} Going to migrate {} workers in this iteration", jobId, workers.size());
                 }
                 workers.forEach((w) -> {
                     if (workerToStageMap.containsKey(w)) {
@@ -2589,7 +2597,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                             try {
                                 jobWorker = stageMetaOp.get().getWorkerByWorkerNumber(w);
                                 IMantisWorkerMetadata wm = jobWorker.getMetadata();
-                                LOGGER.info("Moving worker {} of job {} away from disabled VM", wm.getWorkerId(),
+                                jobLogger.info("Moving worker {} of job {} away from disabled VM", wm.getWorkerId(),
                                         jobId);
                                 eventPublisher.publishStatusEvent(new LifecycleEventsProto.WorkerStatusEvent(INFO,
                                         " Moving out of disabled VM " + wm.getSlave(), wm.getStageNum(),
@@ -2597,14 +2605,14 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                                 resubmitWorker(jobWorker);
                                 lastWorkerMigrationTimestamp = System.currentTimeMillis();
                             } catch (Exception e) {
-                                LOGGER.warn("Exception resubmitting worker {} during migration due to {}",
+                                jobLogger.warn("Exception resubmitting worker {} during migration due to {}",
                                         jobWorker, e.getMessage(), e);
                             }
                         } else {
-                            LOGGER.warn("Stage {} Not Found. Skip move for worker {} in Job {}", stageNo, w, jobId);
+                            jobLogger.warn("Stage {} Not Found. Skip move for worker {} in Job {}", stageNo, w, jobId);
                         }
                     } else {
-                        LOGGER.warn("worker {} not found in workerToStageMap {} for Job {}", w, workerToStageMap,
+                        jobLogger.warn("worker {} not found in workerToStageMap {} for Job {}", w, workerToStageMap,
                                 jobId);
                     }
                 });
@@ -2615,7 +2623,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             // Make sure we know about this worker. If not terminate it
             Map<Integer, Integer> workerToStageMap = mantisJobMetaData.getWorkerNumberToStageMap();
             if (!workerToStageMap.containsKey(event.getWorkerId().getWorkerNum())) {
-                LOGGER.info("Event {} from Unknown worker {} ", event.getWorkerId(), event);
+                jobLogger.info("Event {} from Unknown worker {} ", event.getWorkerId(), event);
                 return empty();
             }
 
@@ -2623,20 +2631,20 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             Integer stageNum = workerToStageMap.get(event.getWorkerId().getWorkerNum());
             Optional<IMantisStageMetadata> stageMetaOp = mantisJobMetaData.getStageMetadata(stageNum);
             if (!stageMetaOp.isPresent()) {
-                LOGGER.warn("Stage {} not found in Job {} while processing event {}", stageNum, jobId, event);
+                jobLogger.warn("Stage {} not found in Job {} while processing event {}", stageNum, jobId, event);
             }
             return stageMetaOp;
         }
 
         private void terminateUnknownWorkerIfNonTerminal(final WorkerEvent event) {
             if (!JobHelper.isTerminalWorkerEvent(event)) {
-                LOGGER.warn("Non terminal event from Unknown worker {} in Job {}. Request Termination",
+                jobLogger.warn("Non terminal event from Unknown worker {} in Job {}. Request Termination",
                         event.getWorkerId(), this.jobMgr.getJobId());
                 Optional<String> host = JobHelper.getWorkerHostFromWorkerEvent(event);
 
                 scheduler.unscheduleAndTerminateWorker(event.getWorkerId(), host);
             } else {
-                LOGGER.info("Job {} Terminal event from Unknown worker {}. Ignoring", jobId, event.getWorkerId());
+                jobLogger.info("Job {} Terminal event from Unknown worker {}. Ignoring", jobId, event.getWorkerId());
             }
         }
 
@@ -2659,21 +2667,21 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         int currentWorkerNum = stageMeta.getWorkerByIndex(eventWorkerIndex).getMetadata().getWorkerNumber();
                         if (currentWorkerNum > eventWorkerNum) {
                             // event is from a different worker number on same worker index
-                            LOGGER.error(
+                            jobLogger.error(
                                     "[Corrupted state] StaleWorkerEvent: {}, current worker at {}, Terminate stale "
                                             + "worker",
                                     event.getWorkerId(),
                                     currentWorkerNum);
                         } else if (currentWorkerNum < eventWorkerNum) {
                             // this case should not happen as new worker assignment should update state and persist first.
-                            LOGGER.error(
+                            jobLogger.error(
                                     "[Corrupted state] Newer worker num received: {}, Current stage worker: {}",
                                     event,
                                     currentWorkerNum);
                         }
                     }
                 } catch (InvalidJobException ije) {
-                    LOGGER.error("Invalid job error when checking event: {}", event, ije);
+                    jobLogger.error("Invalid job error when checking event: {}", event, ije);
                 }
 
                 try {
@@ -2702,7 +2710,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     } else if (WorkerState.isTerminalState(wm.getState())) { // worker has explicitly
                         // completed complete job
                         jobStore.archiveWorker(wm);
-                        LOGGER.info("Received Worker Complete signal. Wait for all workers to complete before "
+                        jobLogger.info("Received Worker Complete signal. Wait for all workers to complete before "
                                 + "terminating Job {}", jobId);
                     }
 
@@ -2714,7 +2722,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         markStageAssignmentsChanged(immediateRefresh);
                     }
                 } catch (Exception e) {
-                    LOGGER.warn("Exception saving worker update", e);
+                    jobLogger.warn("Exception saving worker update", e);
                 }
 
                 if (!allWorkersStarted && !JobState.isTerminalState(jobState)) {
@@ -2723,19 +2731,19 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                         jobMgr.onAllWorkersStarted();
                         markStageAssignmentsChanged(true);
                     } else if (allWorkerCompleted()) {
-                        LOGGER.info("Job {} All workers completed1", jobId);
+                        jobLogger.info("Job {} All workers completed1", jobId);
                         allWorkersStarted = false;
                         jobMgr.onAllWorkersCompleted();
                     }
                 } else {
                     if (allWorkerCompleted()) {
-                        LOGGER.info("Job {} All workers completed", jobId);
+                        jobLogger.info("Job {} All workers completed", jobId);
                         allWorkersStarted = false;
                         jobMgr.onAllWorkersCompleted();
                     }
                 }
             } catch (Exception e1) {
-                LOGGER.error("Job {} Exception occurred in process worker event ", jobId, e1);
+                jobLogger.error("Job {} Exception occurred in process worker event ", jobId, e1);
             }
         }
 
@@ -2796,7 +2804,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                             workerNum));
                 }
             } else {
-                LOGGER.warn("No such Worker number {} in Job with ID {}", workerNum, jobId);
+                jobLogger.warn("No such Worker number {} in Job with ID {}", workerNum, jobId);
                 throw new Exception(String.format("No such worker number %d in resubmit Worker request", workerNum));
             }
         }
@@ -2823,7 +2831,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
         }
 
         private void resubmitWorker(JobWorker oldWorker) throws Exception {
-            LOGGER.info("Resubmitting worker {}", oldWorker.getMetadata());
+            jobLogger.info("Resubmitting worker {}", oldWorker.getMetadata());
             Map<Integer, Integer> workerToStageMap = mantisJobMetaData.getWorkerNumberToStageMap();
 
             IMantisWorkerMetadata oldWorkerMetadata = oldWorker.getMetadata();
@@ -2834,14 +2842,14 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 if (stageNo == null) {
                     String errMsg = String.format("Stage %d not found in Job %s while resubmiting worker %s",
                             stageNo, jobId, oldWorker);
-                    LOGGER.warn(errMsg);
+                    jobLogger.warn(errMsg);
                     throw new Exception(errMsg);
                 }
                 Optional<IMantisStageMetadata> stageMetaOp = mantisJobMetaData.getStageMetadata(stageNo);
                 if (!stageMetaOp.isPresent()) {
                     String errMsg = String.format("Stage %d not found in Job %s while resubmiting worker %s",
                             stageNo, jobId, oldWorker);
-                    LOGGER.warn(errMsg);
+                    jobLogger.warn(errMsg);
                     throw new Exception(errMsg);
                 }
 
@@ -2880,12 +2888,12 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                     Collections.singletonList(newWorker.getMetadata()),
                     PriorityType.REPLACE,
                     readyAt);
-                LOGGER.info("Worker {} successfully queued for scheduling", newWorker);
+                jobLogger.info("Worker {} successfully queued for scheduling", newWorker);
                 numWorkerResubmissions.increment();
             } else {
 
                 // todo numWorkerResubmitLimitReached.increment();
-                LOGGER.error("Resubmit count exceeded");
+                jobLogger.error("Resubmit count exceeded");
                 jobMgr.onTooManyWorkerResubmits();
             }
         }
@@ -2906,7 +2914,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
             int ruleMin,
             int numWorkers,
             String reason) {
-            LOGGER.info("Scaling stage {} to {} workers", stageMetaData.getStageNum(), numWorkers);
+            jobLogger.info("Scaling stage {} to {} workers", stageMetaData.getStageNum(), numWorkers);
             final int oldNumWorkers = stageMetaData.getNumWorkers();
 
             int max = max(ConfigurationProvider.getConfig().getMaxWorkersPerStage(), ruleMax);
@@ -2930,7 +2938,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                 } catch (Exception e) {
                     String error = String.format("Exception updating stage %d worker count for Job %s due to %s",
                             stageMetaData.getStageNum(), jobId, e.getMessage());
-                    LOGGER.warn(error);
+                    jobLogger.warn(error);
                     eventPublisher.publishStatusEvent(new LifecycleEventsProto.JobStatusEvent(WARN,
                             String.format("Scaling stage failed for stage %d reason: %s", stageMetaData.getStageNum(), e.getMessage()),
                             getJobId(), getJobState()));
@@ -3001,7 +3009,7 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                                 shrinkFailure.addSuppressed(e);
                                 throw shrinkFailure;
                             }
-                            LOGGER.warn(
+                            jobLogger.warn(
                                     "Exception adding new worker for {} at index {}. Rolled back in-memory state and shrunk stage target to {}",
                                     stageMetaData.getJobId().getId(),
                                     newWorkerIndex,
@@ -3020,12 +3028,12 @@ public class JobActor extends AbstractActorWithTimers implements IMantisJobManag
                             // deleting a worker failed but expected no of workers was set successfully,
                             // during heartbeat check we will
                             // retry killing this worker
-                            LOGGER.warn("Exception terminating worker for {}", stageMetaData.getJobId().getId(), e);
+                            jobLogger.warn("Exception terminating worker for {}", stageMetaData.getJobId().getId(), e);
                         }
                     }
                 }
             }
-            LOGGER.info(
+            jobLogger.info(
                     "{} Scaled stage to {} workers (requested {}, failed additions={})",
                     stageMetaData.getJobId().getId(),
                     realizedTarget,
