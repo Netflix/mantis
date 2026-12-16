@@ -26,7 +26,6 @@ import io.mantisrx.shaded.com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
@@ -136,12 +135,12 @@ public class Event {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Event event = (Event) o;
-        return Objects.equals(attributes, event.attributes);
+        return attributes.equals(event.attributes);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(attributes);
+        return attributes.hashCode();
     }
 
     @Override
