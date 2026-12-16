@@ -78,7 +78,7 @@ public class StatusEventBrokerActor extends AbstractActor
         @Override
         public int hashCode() {
 
-            return Objects.hash(jobId);
+            return Objects.hashCode(jobId);
         }
 
         @Override

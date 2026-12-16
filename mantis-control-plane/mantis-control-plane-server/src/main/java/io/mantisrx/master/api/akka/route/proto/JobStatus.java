@@ -46,7 +46,7 @@ public class JobStatus {
     @Override
     public int hashCode() {
 
-        return Objects.hash(status);
+        return Objects.hashCode(status);
     }
 
     @Override

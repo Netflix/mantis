@@ -1085,7 +1085,7 @@ public class JobClusterManagerProto {
         @Override
         public int hashCode() {
 
-            return Objects.hash(filters);
+            return Objects.hashCode(filters);
         }
 
         @Override
@@ -1249,7 +1249,7 @@ public class JobClusterManagerProto {
 
         @Override
         public int hashCode() {
-            return Objects.hash(filters);
+            return Objects.hashCode(filters);
         }
 
         @Override
@@ -1830,12 +1830,12 @@ public class JobClusterManagerProto {
             if (this == o) return true;
             if (o == null || getClass() != o.getClass()) return false;
             GetLatestJobDiscoveryInfoRequest that = (GetLatestJobDiscoveryInfoRequest) o;
-            return Objects.equals(jobCluster, that.jobCluster);
+            return jobCluster.equals(that.jobCluster);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(jobCluster);
+            return jobCluster.hashCode();
         }
 
         @Override
@@ -1889,7 +1889,7 @@ public class JobClusterManagerProto {
 
         @Override
         public int hashCode() {
-            return Objects.hash(jobId);
+            return Objects.hashCode(jobId);
         }
 
         @Override
@@ -1943,12 +1943,12 @@ public class JobClusterManagerProto {
                 return false;
             }
             final GetLastSubmittedJobIdStreamRequest that = (GetLastSubmittedJobIdStreamRequest) o;
-            return Objects.equals(clusterName, that.clusterName);
+            return clusterName.equals(that.clusterName);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(clusterName);
+            return clusterName.hashCode();
         }
 
         @Override
