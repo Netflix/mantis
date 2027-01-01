@@ -15,7 +15,7 @@
  */
 
 ext {
-    nettyVersion = '4.1.17.Final'
+    nettyVersion = '4.1.137.Final'
     rxJavaMathVersion = '0.20.6'
 }
 
@@ -32,4 +32,9 @@ dependencies {
     implementation libraries.slf4jApi
     implementation libraries.slf4jLog4j12
     testImplementation libraries.junit4
+    implementation platform('io.netty:netty-bom:4.1.137.Final')
+    constraints {
+      implementation 'org.xerial.snappy:snappy-java:1.1.10.12'
+      implementation 'commons-io:commons-io:2.14.0'
+    }
 }

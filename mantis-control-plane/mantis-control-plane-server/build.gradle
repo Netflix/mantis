@@ -60,6 +60,15 @@ dependencies {
     testImplementation testFixtures(project(":mantis-control-plane:mantis-control-plane-core"))
     testImplementation libraries.commonsIo
     testImplementation 'org.awaitility:awaitility:4.2.0'
+    implementation platform('io.netty:netty-bom:4.1.137.Final')
+    constraints {
+      implementation 'org.xerial.snappy:snappy-java:1.1.10.12'
+      implementation 'org.quartz-scheduler:quartz:2.3.2'
+      implementation 'com.mchange:c3p0:0.14.0'
+      implementation 'com.mchange:mchange-commons-java:0.6.0'
+      implementation 'com.fasterxml.jackson.core:jackson-core:2.18.11'
+      implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+    }
 }
 def installDir = file("${buildDir}/install")
 def controlPlaneState = file("${project.resources}/docker")

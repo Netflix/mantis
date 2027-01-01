@@ -1,7 +1,7 @@
 {
     "annotationProcessor": {
         "org.projectlombok:lombok": {
-            "locked": "1.18.20"
+            "locked": "1.18.36"
         }
     },
     "compileClasspath": {
@@ -88,29 +88,32 @@
             ],
             "project": true
         },
+        "io.netty:netty-bom": {
+            "locked": "4.1.137.Final"
+        },
         "io.netty:netty-buffer": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.17.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-codec-http": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.17.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-handler": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-network"
             ],
-            "locked": "4.1.17.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-transport-native-epoll": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.17.Final"
+            "locked": "4.1.137.Final"
         },
         "io.reactivex:rxjava": {
             "firstLevelTransitive": [
@@ -125,7 +128,7 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-control-plane-core"
             ],
-            "locked": "2.14.0"
+            "locked": "2.15.2"
         },
         "org.apache.flink:flink-core": {
             "firstLevelTransitive": [
@@ -158,10 +161,10 @@
             "locked": "20180813"
         },
         "org.projectlombok:lombok": {
-            "locked": "1.18.20"
+            "locked": "1.18.36"
         },
         "org.quartz-scheduler:quartz": {
-            "locked": "2.2.3"
+            "locked": "2.3.2"
         },
         "org.skife.config:config-magic": {
             "firstLevelTransitive": [
@@ -174,7 +177,7 @@
                 "io.mantisrx:mantis-common",
                 "io.mantisrx:mantis-runtime"
             ],
-            "locked": "1.7.15"
+            "locked": "1.7.21"
         },
         "org.slf4j:slf4j-log4j12": {
             "firstLevelTransitive": [
@@ -186,17 +189,22 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "1.1.10.7"
+            "locked": "1.1.10.12"
         }
     },
     "lombok": {
         "org.projectlombok:lombok": {
-            "locked": "1.18.20"
+            "locked": "1.18.36"
+        }
+    },
+    "runtimeClasspath": {
+        "io.netty:netty-bom": {
+            "locked": "4.1.137.Final"
         }
     },
     "testAnnotationProcessor": {
         "org.projectlombok:lombok": {
-            "locked": "1.18.20"
+            "locked": "1.18.36"
         }
     },
     "testCompileClasspath": {
@@ -206,6 +214,9 @@
         "com.typesafe.akka:akka-testkit_2.12": {
             "locked": "2.6.15"
         },
+        "io.netty:netty-bom": {
+            "locked": "4.1.137.Final"
+        },
         "junit:junit": {
             "locked": "4.11"
         },
@@ -213,10 +224,10 @@
             "locked": "4.11"
         },
         "org.mockito:mockito-core": {
-            "locked": "2.0.111-beta"
+            "locked": "5.25.0"
         },
         "org.projectlombok:lombok": {
-            "locked": "1.18.20"
+            "locked": "1.18.36"
         }
     },
     "testRuntimeClasspath": {
@@ -226,6 +237,9 @@
         "com.typesafe.akka:akka-testkit_2.12": {
             "locked": "2.6.15"
         },
+        "io.netty:netty-bom": {
+            "locked": "4.1.137.Final"
+        },
         "junit:junit": {
             "locked": "4.11"
         },
@@ -233,7 +247,7 @@
             "locked": "4.11"
         },
         "org.mockito:mockito-core": {
-            "locked": "2.0.111-beta"
+            "locked": "5.25.0"
         }
     }
 }

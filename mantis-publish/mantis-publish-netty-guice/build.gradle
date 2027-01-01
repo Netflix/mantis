@@ -35,6 +35,9 @@ dependencies {
     testImplementation libraries.slf4jLog4j12
     testImplementation libraries.spectatorExtIpc
     testImplementation libraries.spectatorNflxPlugin
+    constraints {
+      implementation 'io.netty:netty-all:4.1.42.Final'
+    }
 }
 
 test {

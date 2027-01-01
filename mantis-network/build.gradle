@@ -16,7 +16,7 @@
 
 ext {
     mqlVersion = '3.4.+'
-    nettyVersion = '4.1.17.Final'
+    nettyVersion = '4.1.137.Final'
 }
 
 dependencies {
@@ -30,6 +30,11 @@ dependencies {
     testImplementation libraries.junitJupiter
     testImplementation libraries.mockitoCore
     testImplementation libraries.slf4jLog4j12
+    implementation platform('io.netty:netty-bom:4.1.137.Final')
+    constraints {
+      implementation 'org.xerial.snappy:snappy-java:1.1.10.12'
+      implementation 'commons-io:commons-io:2.14.0'
+    }
 }
 
 test {

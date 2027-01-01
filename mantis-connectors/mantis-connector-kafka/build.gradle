@@ -36,4 +36,16 @@ dependencies {
     testImplementation libraries.mockitoCore
     testImplementation libraries.wiremockjre8
     testCompileOnly "com.netflix.archaius:archaius2-core:$archaiusVersion"
+    implementation platform('io.netty:netty-bom:4.1.137.Final')
+    constraints {
+      implementation 'commons-fileupload:commons-fileupload:1.6.0'
+      implementation 'org.xerial.snappy:snappy-java:1.1.10.12'
+      implementation 'net.minidev:json-smart:2.4.9'
+      implementation 'org.xmlunit:xmlunit-core:2.10.0'
+      implementation 'commons-io:commons-io:2.14.0'
+      implementation 'org.apache.httpcomponents.core5:httpcore5:5.4.3'
+      implementation 'org.apache.httpcomponents.core5:httpcore5-h2:5.4.3'
+      implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+      implementation 'com.fasterxml.jackson.core:jackson-core:2.18.11'
+    }
 }

@@ -38,4 +38,10 @@ dependencies {
     implementation libraries.slf4jLog4j12
 
     testImplementation "org.mockito:mockito-all:1.9.5"
+    implementation platform('io.netty:netty-bom:4.1.137.Final')
+    constraints {
+      implementation 'org.xerial.snappy:snappy-java:1.1.10.12'
+      implementation 'org.apache.commons:commons-text:1.10.0'
+      implementation 'commons-io:commons-io:2.14.0'
+    }
 }

@@ -51,23 +51,26 @@
             ],
             "project": true
         },
+        "io.netty:netty-bom": {
+            "locked": "4.1.137.Final"
+        },
         "io.netty:netty-buffer": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-codec-http": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-transport-native-epoll": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.reactivex:rxjava": {
             "firstLevelTransitive": [
@@ -79,7 +82,7 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-control-plane-core"
             ],
-            "locked": "2.13.0"
+            "locked": "2.15.2"
         },
         "org.apache.flink:flink-core": {
             "firstLevelTransitive": [
@@ -139,7 +142,7 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "1.1.10.7"
+            "locked": "1.1.10.12"
         }
     },
     "lombok": {
@@ -180,7 +183,7 @@
                 "io.mantisrx:mantis-common",
                 "io.mantisrx:mantis-control-plane-core"
             ],
-            "locked": "2.11.0"
+            "locked": "2.14.0"
         },
         "io.mantisrx:mantis-common": {
             "firstLevelTransitive": [
@@ -208,29 +211,36 @@
             ],
             "project": true
         },
+        "io.netty:netty-bom": {
+            "firstLevelTransitive": [
+                "io.mantisrx:mantis-control-plane-core",
+                "io.mantisrx:mantis-remote-observable"
+            ],
+            "locked": "4.1.137.Final"
+        },
         "io.netty:netty-buffer": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-codec-http": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-handler": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-remote-observable"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-transport-native-epoll": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.reactivex:rxjava": {
             "firstLevelTransitive": [
@@ -249,7 +259,7 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-control-plane-core"
             ],
-            "locked": "2.13.0"
+            "locked": "2.15.2"
         },
         "net.jcip:jcip-annotations": {
             "firstLevelTransitive": [
@@ -314,7 +324,7 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "1.1.10.7"
+            "locked": "1.1.10.12"
         }
     },
     "testAnnotationProcessor": {
@@ -373,23 +383,26 @@
             ],
             "project": true
         },
+        "io.netty:netty-bom": {
+            "locked": "4.1.137.Final"
+        },
         "io.netty:netty-buffer": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-codec-http": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-transport-native-epoll": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.reactivex:rxjava": {
             "firstLevelTransitive": [
@@ -401,7 +414,7 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-control-plane-core"
             ],
-            "locked": "2.13.0"
+            "locked": "2.15.2"
         },
         "junit:junit": {
             "locked": "4.11"
@@ -470,7 +483,7 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "1.1.10.7"
+            "locked": "1.1.10.12"
         }
     },
     "testRuntimeClasspath": {
@@ -509,7 +522,7 @@
                 "io.mantisrx:mantis-common",
                 "io.mantisrx:mantis-control-plane-core"
             ],
-            "locked": "2.11.0"
+            "locked": "2.14.0"
         },
         "io.mantisrx:mantis-common": {
             "firstLevelTransitive": [
@@ -538,29 +551,36 @@
             ],
             "project": true
         },
+        "io.netty:netty-bom": {
+            "firstLevelTransitive": [
+                "io.mantisrx:mantis-control-plane-core",
+                "io.mantisrx:mantis-remote-observable"
+            ],
+            "locked": "4.1.137.Final"
+        },
         "io.netty:netty-buffer": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-codec-http": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-handler": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-remote-observable"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.netty:netty-transport-native-epoll": {
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "4.1.60.Final"
+            "locked": "4.1.137.Final"
         },
         "io.reactivex:rxjava": {
             "firstLevelTransitive": [
@@ -579,7 +599,7 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-control-plane-core"
             ],
-            "locked": "2.13.0"
+            "locked": "2.15.2"
         },
         "junit:junit": {
             "locked": "4.11"
@@ -653,7 +673,7 @@
             "firstLevelTransitive": [
                 "io.mantisrx:mantis-common"
             ],
-            "locked": "1.1.10.7"
+            "locked": "1.1.10.12"
         }
     }
 }
