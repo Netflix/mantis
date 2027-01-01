@@ -45,6 +45,10 @@ dependencies {
     implementation libraries.slf4jLog4j12
 
     testImplementation libraries.junit4
+    constraints {
+      implementation 'org.apache.commons:commons-text:1.10.0'
+      implementation 'io.netty:netty-all:4.1.42.Final'
+    }
 }
 
 def installDir = file("${buildDir}/install")

@@ -39,6 +39,10 @@ dependencies {
     testImplementation libraries.junit4
     testImplementation libraries.mockitoCore
     testImplementation "org.assertj:assertj-core:$assertjVersion"
+    constraints {
+      implementation 'com.fasterxml.jackson.core:jackson-core:2.18.11'
+      implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+    }
 }
 
 task runScaler(type: JavaExec) {

@@ -38,6 +38,17 @@ dependencies {
     testImplementation libraries.mockitoCore
     testImplementation project(":mantis-runtime-executor")
     testImplementation(testFixtures(project(":mantis-control-plane:mantis-control-plane-core")))
+    implementation platform('io.netty:netty-bom:4.1.137.Final')
+    constraints {
+      implementation 'org.xerial.snappy:snappy-java:1.1.10.12'
+      implementation 'org.quartz-scheduler:quartz:2.3.2'
+      implementation 'com.mchange:c3p0:0.14.0'
+      implementation 'com.mchange:mchange-commons-java:0.6.0'
+      implementation 'io.netty:netty-handler-proxy:4.1.137.Final'
+      implementation 'commons-beanutils:commons-beanutils:1.11.0'
+      implementation 'org.codehaus.jettison:jettison:1.5.4'
+      implementation 'com.google.code.gson:gson:2.8.9'
+    }
 }
 
 def mantisExamplesSineFunction = project(":mantis-examples:mantis-examples-sine-function")

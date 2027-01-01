@@ -34,6 +34,13 @@ dependencies {
     testImplementation libraries.spectatorApi
     testImplementation libraries.junit4
     testImplementation libraries.mockitoCore
+    implementation platform('io.netty:netty-bom:4.1.137.Final')
+    constraints {
+      implementation 'org.xerial.snappy:snappy-java:1.1.10.12'
+      implementation 'org.quartz-scheduler:quartz:2.3.2'
+      implementation 'com.mchange:c3p0:0.14.0'
+      implementation 'com.mchange:mchange-commons-java:0.6.0'
+    }
 }
 
 // shadowJar {

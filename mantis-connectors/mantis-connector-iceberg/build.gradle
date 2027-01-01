@@ -52,6 +52,13 @@ dependencies {
     testImplementation libraries.mockitoCore
     testImplementation libraries.spectatorApi
     testImplementation libraries.slf4jLog4j12
+    implementation platform('io.netty:netty-bom:4.1.137.Final')
+    constraints {
+      implementation 'org.apache.httpcomponents.core5:httpcore5:5.4.3'
+      implementation 'org.apache.httpcomponents.core5:httpcore5-h2:5.4.3'
+      implementation 'io.netty:netty-codec-http:4.1.137.Final'
+      implementation 'org.bouncycastle:bcprov-jdk18on:1.85'
+    }
 }
 
 test {
